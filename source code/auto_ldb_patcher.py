@@ -70,17 +70,30 @@ class App:
         apply_dark_theme(self.root)
         self.root.withdraw()
 
-        # load_common_config() 자체가 끝에서 로그를 하나 남기는데, 그 메시지까지도
-        # 올바른 언어로 나오도록 파일을 직접 살짝 미리 읽어 언어를 적용해둡니다
-        # (아래에서 load_common_config()가 끝난 뒤 한 번 더 정식으로 적용합니다).
-        try:
-            import json as _json
-            with open(self.cfg.config_file, "r", encoding="utf-8") as _f:
-                set_language(_json.load(_f).get("settings", {}).get("language", "ko"))
-        except Exception:
-            pass
+        # 최초 실행(아직 config.json이 없음) 판별 - 이 파일이 있으면 이전에 한 번이라도
+        # 실행된 적이 있다는 뜻이므로, 언어 선택 팝업 없이 곧바로 저장된 언어로 시작합니다.
+        first_run = not os.path.exists(self.cfg.config_file)
+
+        if first_run:
+            chosen_lang = self._prompt_initial_language()
+            set_language(chosen_lang)
+        else:
+            # load_common_config() 자체가 끝에서 로그를 하나 남기는데, 그 메시지까지도
+            # 올바른 언어로 나오도록 파일을 직접 살짝 미리 읽어 언어를 적용해둡니다
+            # (아래에서 load_common_config()가 끝난 뒤 한 번 더 정식으로 적용합니다).
+            try:
+                import json as _json
+                with open(self.cfg.config_file, "r", encoding="utf-8") as _f:
+                    set_language(_json.load(_f).get("settings", {}).get("language", "ko"))
+            except Exception:
+                pass
 
         self.cfg.load_common_config()
+        if first_run:
+            # 방금 고른 언어를 바로 파일에 저장해둡니다 - 그래야 다음 실행부터
+            # config.json이 존재하게 되어 이 팝업이 다시 뜨지 않습니다.
+            self.cfg.common_config.setdefault("settings", {})["language"] = chosen_lang
+            self.cfg.save_common_config()
         # 저장된 언어 설정을 가장 먼저 적용합니다 - 창 제목을 비롯해 이 시점 이후의
         # 모든 t() 호출(사전 점검 실패 메시지 등)이 올바른 언어로 나오도록 하기 위함입니다.
         set_language(self.cfg.common_config.get("settings", {}).get("language", "ko"))
@@ -112,6 +125,43 @@ class App:
     # ------------------------------------------------------------------
     # 창 위치/크기 저장 및 복원
     # ------------------------------------------------------------------
+    def _prompt_initial_language(self):
+        """최초 실행(config.json이 아직 없음) 시 띄우는 언어 선택 팝업입니다. 아직 언어가
+        정해지지 않은 시점이라, 안내 문구는 세 언어를 전부 병기합니다. 사용자가 셋 중
+        하나를 고를 때까지 블로킹되며, 닫기 버튼으로는 건너뛸 수 없게 막아둡니다
+        (반드시 하나는 선택해야 함)."""
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Select Language / 언어 선택 / 言語選択")
+        dialog.configure(bg=BG)
+        dialog.resizable(False, False)
+        dialog.protocol("WM_DELETE_WINDOW", lambda: None)
+
+        ttk.Label(
+            dialog, justify="center", padding=(28, 22, 28, 12),
+            text="Please select your language\n언어를 선택해 주세요\n言語を選択してください",
+        ).pack()
+
+        chosen = {"lang": "ko"}
+
+        def pick(lang_code):
+            chosen["lang"] = lang_code
+            dialog.destroy()
+
+        btn_row = tk.Frame(dialog, bg=BG)
+        btn_row.pack(padx=20, pady=(0, 22))
+        for code, name in LANGUAGE_OPTIONS:
+            ttk.Button(btn_row, text=name, width=12, command=lambda c=code: pick(c)).pack(side="left", padx=6)
+
+        dialog.update_idletasks()
+        w, h = dialog.winfo_width(), dialog.winfo_height()
+        x = (dialog.winfo_screenwidth() - w) // 2
+        y = (dialog.winfo_screenheight() - h) // 2
+        dialog.geometry(f"+{max(x, 0)}+{max(y, 0)}")
+
+        dialog.grab_set()
+        dialog.wait_window()
+        return chosen["lang"]
+
     def _default_geometry(self):
         # 창 관리자에게 위치를 맡기면(위치 생략) 해상도가 큰 모니터(예: 2560x1440)에서
         # 세로 중앙 근처에 배치하려다 아래쪽 로그 패널이 화면 밖으로 나가는 경우가
