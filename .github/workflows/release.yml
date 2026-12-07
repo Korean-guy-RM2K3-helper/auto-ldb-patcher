@@ -38,7 +38,7 @@ jobs:
       - name: Build executable
         working-directory: ./source code
         run: |
-          py -m PyInstaller --onefile -w -i icon.ico auto_ldb_patcher.py
+          python -m PyInstaller --onefile -w -i icon.ico auto_ldb_patcher.py
 
       # 5. 배포할 파일 모으기 및 압축 (auto_ldb_patcher.zip)
       - name: Package files
