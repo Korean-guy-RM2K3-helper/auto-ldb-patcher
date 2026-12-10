@@ -1,5 +1,13 @@
 # EasyRPG DB Editor (auto ldb patcher)
 
+Drafting: korean-guy
+error correction and translation: using AI tools
+
+Copyright : CC0
+
+Required program: lcf2xml.exe
+(https://easyrpg.org/tools/downloads/)
+
 **한국어 · English · 日本語**
 
 ---
@@ -45,11 +53,3 @@ RPGツクール2003(EasyRPG拡張を含む)のゲームの `RPG_RT.ldb` をGUI�
 **機能** レベル別能力値・レベル上限 / EasyRPG拡張オプション / アイテムの説明・装備能力値 / システム上限 / `📥 設定を読み込む`(旧バージョンの設定を引き継ぎ) / 韓・英・日UI / ウィンドウ位置・サイズの保存
 
 ---
-
-Drafting: korean-guy
-error correction and translation: using AI tools
-
-Copyright : CC0
-
-Required program: lcf2xml.exe
-(https://easyrpg.org/tools/downloads/)
