@@ -57,7 +57,7 @@ jobs:
           Remove-Item -Path "release_temp" -Recurse -Force -ErrorAction SilentlyContinue
           Remove-Item -Path "source code\build" -Recurse -Force -ErrorAction SilentlyContinue
           Remove-Item -Path "source code\dist" -Recurse -Force -ErrorAction SilentlyContinue
-          Remove-Item -Path "source code\*.spec" -Force -ErrorAction SilentlyContinue
+          Remove-Item -Path "source code\*.spec" -Recurse -Force -ErrorAction SilentlyContinue
 
       # 7. GitHub Release 생성 및 압축 파일 업로드
       - name: Create GitHub Release
@@ -66,4 +66,5 @@ jobs:
           files: auto_ldb_patcher.zip
           tag_name: ${{ github.ref_name }}
           name: Release ${{ github.ref_name }}
-          generate_release_notes: true # 커밋 내역 기반 릴리즈 노트 자동 생성
+          body: ""
+```[cite: 1]
