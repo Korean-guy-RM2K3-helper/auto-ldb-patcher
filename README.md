@@ -1,6 +1,7 @@
 # EasyRPG DB Editor (auto ldb patcher)
 
 Drafting: korean-guy
+
 error correction and translation: using AI tools
 
 Copyright : CC0
