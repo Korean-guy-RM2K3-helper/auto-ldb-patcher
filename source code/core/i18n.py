@@ -2,51 +2,28 @@
 core/i18n.py
 다국어 지원을 위한 최소한의 문자열 리소스 시스템.
 
-지금 당장 한국어 외 언어를 지원하지는 않지만(요청사항: "이번 작업에서 다국어
-기능을 구현할 필요는 없음"), 앞으로 언어 리소스 파일만 추가하면 되도록
-"문자열을 코드에 직접 쓰지 않고 t(키)로 조회" 하는 구조만 미리 만들어 둡니다.
-
 사용법:
     from core.i18n import t
     ttk.Button(parent, text=t("common.btn_add"))
     messagebox.showinfo(t("common.title_done"), t("item_tab.msg_batch_done", count=3, value=99))
 
-리소스 파일: core/locales/<lang>.json (지금은 ko.json만 존재)
-새 언어를 추가하려면
-  1) core/locales/en.json, core/locales/ja.json 처럼 같은 키 구조로 파일을 추가하고
-  2) set_language("en") 을 호출하면 됩니다 (예: 공통 설정의 settings.language 값을 사용).
-현재 UI 코드는 전혀 수정할 필요가 없습니다.
+리소스: core/locales/<lang>.py 의 STRINGS 딕셔너리 (ko/en/ja). 파일이 아니라 파이썬
+모듈이라서 PyInstaller가 import 분석만으로 exe에 자동 포함시킵니다 - 예전 .json 방식은
+빌드할 때 --add-data를 빠뜨리면 번역이 통째로 사라져 모든 글자가 "actor_tab.title" 같은
+키 이름으로 나왔습니다.
+새 언어를 추가하려면 core/locales/xx.py를 만들고 core/locales/__init__.py에 등록하세요.
 """
-import os
 import sys
-import json
 
+from core.locales import LOCALES
 
-def _get_locales_dir():
-    """core/locales 폴더의 실제 경로를 찾습니다.
-    PyInstaller --onefile로 빌드된 경우, --add-data로 넣어준 데이터 파일들은
-    실행 파일이 있는 폴더가 아니라 실행할 때마다 새로 만들어지는 임시 압축해제
-    폴더(sys._MEIPASS)에 풀립니다 - 그래서 이 경우엔 sys._MEIPASS를 우선 확인합니다.
-    (get_program_dir()이 반환하는 "exe와 같은 폴더"와는 다른 위치입니다 - 그쪽은
-    lcf2xml.exe/config.json처럼 사용자가 직접 볼 수 있어야 하는 파일들을 위한
-    경로이고, 여기는 exe 안에 파묻혀 배포되는 읽기 전용 리소스를 위한 경로입니다.)"""
-    meipass = getattr(sys, "_MEIPASS", None)
-    if meipass:
-        candidate = os.path.join(meipass, "core", "locales")
-        if os.path.isdir(candidate):
-            return candidate
-    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "locales")
-
-
-LOCALES_DIR = _get_locales_dir()
 DEFAULT_LANG = "ko"
 
-_cache = {}
 _current_lang = DEFAULT_LANG
 
 
 def set_language(lang):
-    """UI에 표시할 언어를 바꿉니다. 지금은 ko.json만 존재하므로 사실상 항상 한국어입니다."""
+    """UI에 표시할 언어를 바꿉니다 (ko/en/ja)."""
     global _current_lang
     _current_lang = lang
 
@@ -56,22 +33,10 @@ def get_language():
 
 
 def _load(lang):
-    if lang in _cache:
-        return _cache[lang]
-    path = os.path.join(LOCALES_DIR, f"{lang}.json")
-    data = {}
-    if os.path.exists(path):
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-        except Exception as e:
-            _warn(f"'{path}' 로드 실패: {e}")
-    else:
-        # --windowed로 빌드하면 콘솔이 없어 print()만으로는 이 상황을 알아챌 방법이
-        # 없으므로(예: PyInstaller 빌드 시 --add-data로 core/locales를 넣는 걸
-        # 빠뜨린 경우), 가능하면 GUI 로그 패널에도 남깁니다.
-        _warn(f"locale 파일을 찾을 수 없습니다: '{path}' (LOCALES_DIR={LOCALES_DIR})")
-    _cache[lang] = data
+    data = LOCALES.get(lang)
+    if data is None:
+        _warn(f"unknown language '{lang}' (available: {', '.join(LOCALES)})")
+        return {}
     return data
 
 

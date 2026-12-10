@@ -22,9 +22,10 @@ core/
     stat_editor_popup.py      # Actor/Class 탭이 공유하는 "레벨별 능력치 편집" 팝업
     lcf.py                # lcf2xml 실행(변환 중 안내창 포함), edb 파싱, 최종 패치(edb→ldb)
     locales/
-        ko.json            # 한국어 UI 문자열 리소스 (기본 언어)
-        en.json            # 영어
-        ja.json            # 일본어
+        __init__.py        # 언어 등록부 (LOCALES 딕셔너리) - 새 언어는 여기에도 추가
+        ko.py              # 한국어 UI 문자열 (기본 언어) - STRINGS 딕셔너리
+        en.py              # 영어
+        ja.py              # 일본어
 tabs/
     __init__.py
     actor_tab.py
@@ -48,35 +49,21 @@ core/, tabs/ 아래 파일들을 그대로 import해서 실행됩니다. 별도 
 ## 배포용 단일 exe 빌드 (PyInstaller)
 ```
 pip install pyinstaller
-
-# Windows (cmd/PowerShell) - --add-data 구분자는 세미콜론(;)
-pyinstaller --onefile --windowed --name "EasyRPG DB Editor" ^
-  --add-data "core/locales;core/locales" ^
-  "auto ldb patcher.py"
-
-# macOS/Linux - --add-data 구분자는 콜론(:)
-pyinstaller --onefile --windowed --name "EasyRPG DB Editor" \
-  --add-data "core/locales:core/locales" \
-  "auto ldb patcher.py"
+py -m PyInstaller --onefile -w -i icon.ico "auto ldb patcher.py"
 ```
-- `--onefile` : core/, tabs/ 안의 **.py 파일들**은 import 구문을 통해 자동으로 정적
-  분석되어 exe 하나에 전부 포함됩니다.
-- **`--add-data "core/locales;core/locales"` (⚠️ 필수)** : `core/locales/*.json`은
-  .py 파일이 아니라 순수 데이터 파일이라, PyInstaller가 import 분석만으로는 절대
-  자동으로 포함시켜주지 않습니다. **이 옵션을 빠뜨리면 앱이 실행은 되지만 번역
-  리소스를 하나도 못 찾아서, 모든 화면 문자열이 "actor_tab.title"처럼 번역되지
-  않은 키 이름 그대로 표시됩니다** (한국어 포함 - ko.json도 똑같이 못 찾으므로
-  기본 언어도 깨집니다). `core/i18n.py`가 로케일 파일을 하나도 못 찾으면 로그
-  패널에 `[i18n] locale 파일을 찾을 수 없습니다: ...` 경고를 남기니, 빌드 후 이
-  경고가 보이면 `--add-data` 옵션을 빠뜨렸다는 뜻입니다.
-  - `--add-data "원본;대상"` 형식이고, 대상(오른쪽) 경로는 exe 안에서
-    `sys._MEIPASS/core/locales`가 되어야 하므로 반드시 `core/locales`로
-    맞춰야 합니다(왼쪽 원본 경로는 실제 소스 폴더 기준 상대/절대 경로면 됩니다).
-  - **Windows는 구분자가 세미콜론(`;`)**, **macOS/Linux는 콜론(`:`)**입니다 -
-    운영체제에 맞는 쪽을 써야 합니다.
-- `--windowed` : 실행 시 콘솔 창이 뜨지 않습니다. (모든 진행 상황/오류는 이제 프로그램
-  하단의 로그 패널에 표시되므로, 콘솔 창이 없어도 사용에 지장이 없습니다.)
-- 빌드 결과물은 `dist/EasyRPG DB Editor.exe` 에 생성됩니다.
+- `--onefile` : core/, tabs/ 안의 .py 파일들은 import 구문을 통해 자동으로 정적 분석되어
+  exe 하나에 전부 포함됩니다. **번역 문자열도 `core/locales/*.py`(파이썬 모듈)라서 마찬가지로
+  자동 포함됩니다 - `--add-data` 같은 추가 옵션이 필요 없습니다.**
+  (예전에는 번역이 .json 파일이었는데, 빌드 때 `--add-data "core/locales;core/locales"`를
+  빠뜨리면 exe 안에 번역이 통째로 없어서 모든 글자가 "actor_tab.title" 같은 키 이름으로
+  나왔습니다. 이제는 .py 모듈이라 그 문제가 구조적으로 사라졌습니다.)
+- `-w` (= `--windowed`) : 실행 시 콘솔 창이 뜨지 않습니다. 진행 상황/오류는 프로그램 하단의
+  로그 패널에 표시되므로 콘솔이 없어도 사용에 지장이 없습니다.
+- `-i icon.ico` : 아이콘 지정 (선택). 파일명에 공백이 있으므로 스크립트 이름은 따옴표로 감쌉니다.
+- 빌드 결과물은 `dist/` 아래에 생성됩니다.
+- **새 .py 모듈을 추가할 때 주의**: PyInstaller는 `import`로 **정적으로** 연결된 모듈만 자동
+  포함합니다. `importlib.import_module(f"...{이름}")`처럼 이름을 조합해 동적으로 불러오면
+  분석에서 빠집니다. 번역 언어 추가도 `core/locales/__init__.py`에 정적 import로 등록하세요.
 
 ## 언어 변경 시 재시작 관련 (PyInstaller onefile 주의사항)
 언어를 바꾸면 프로그램이 스스로를 재시작합니다(`subprocess.Popen`으로 새 인스턴스를
@@ -115,7 +102,7 @@ exe만 배포하지 않고, **exe와 같은 폴더에 lcf2xml.exe를 함께 넣�
 
 ## 다국어 지원 (한국어/영어/일본어 완비, 상단 툴바에서 전환 가능)
 화면에 보이는 모든 문자열(버튼/탭/메뉴/메시지박스/로그 메시지)은 코드에 직접
-적혀있지 않고 `core/i18n.py`의 `t("키")`를 통해 `core/locales/{ko,en,ja}.json`에서
+적혀있지 않고 `core/i18n.py`의 `t("키")`를 통해 `core/locales/{ko,en,ja}.py`(STRINGS 딕셔너리)에서
 가져옵니다. 상단 툴바의 언어 콤보박스에서 고르면 `common_config`의
 `settings.language`에 저장되고, 프로그램을 재시작하면 그 언어로 켜집니다
 (재시작은 `App.restart_app()`이 자동으로 처리합니다).
@@ -129,17 +116,15 @@ exe만 배포하지 않고, **exe와 같은 폴더에 lcf2xml.exe를 함께 넣�
 `_type_label_map()` 참고).
 
 새 언어를 추가하고 싶으면:
-1. `core/locales/xx.json`을 기존 언어 파일과 **완전히 같은 키 구조**로 만들고
-   번역문만 채웁니다. 코드는 건드릴 필요 없습니다.
+1. `core/locales/xx.py`를 기존 언어 파일과 **완전히 같은 키 구조**의 `STRINGS = {...}`로
+   만들고 번역문만 채웁니다. 그리고 `core/locales/__init__.py`에 `import`와 `LOCALES`
+   항목을 한 줄씩 추가합니다.
 2. 상단 툴바의 `LANGUAGE_OPTIONS` 목록(`auto ldb patcher.py`)에 `("xx", "표시이름")`을
    추가하면 콤보박스에 나타납니다.
 3. 번역이 아직 없는 키는 자동으로 한국어(기본 언어)로, 그마저 없으면 키
    문자열 그대로 표시되므로 번역이 일부만 되어 있어도 프로그램이 깨지지
    않습니다.
 
-⚠️ **`--add-data`로 `core/locales`를 반드시 exe에 포함시켜야 합니다** - 위
-"배포용 단일 exe 빌드" 항목을 참고하세요. 빠뜨리면 모든 언어(한국어 포함)가
-깨집니다.
 
 옵션 이름/설명(System/Skill/Item/Actor/Class/Enemy/Terrain 탭의 필드 label·
 description, 그리고 그룹명·enum 옵션 값)은 `core/config.py`,
@@ -156,8 +141,8 @@ config.json에도 그대로 저장되는 값이라 키 체계로 완전히 바�
 - 시스템 옵션(System 탭): `t_field("sys", 필드명, "name"/"description", ...)`
 
 새 필드/옵션을 스키마에 추가하면 일단 한국어 원문 그대로는 모든 언어에서
-동작하고(폴백), en/ja로도 보이게 하려면 위 규칙에 맞는 키를 `en.json`/
-`ja.json`에 추가하기만 하면 됩니다 - 코드 수정은 필요 없습니다.
+동작하고(폴백), en/ja로도 보이게 하려면 위 규칙에 맞는 키를 `en.py`/
+`ja.py`에 추가하기만 하면 됩니다 - 코드 수정은 필요 없습니다.
 
 
 1. `tabs/새탭.py` 파일을 만들고, `build(self, notebook)`와 `refresh(self)`를 구현하는
