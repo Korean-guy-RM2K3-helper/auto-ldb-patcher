@@ -46,7 +46,7 @@ RPGツクール2003(EasyRPG拡張を含む)のゲームの `RPG_RT.ldb` をGUI�
 
 ---
 
-초안 작성 : korean-guy , 오류 수정 및 번역 : AI 도구 사용
+Drafting: korean-guy; error correction and translation: using AI tools
 
 Copyright : CC0
 
