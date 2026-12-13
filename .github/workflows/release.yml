@@ -66,7 +66,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: auto_ldb_patcher.zip
-          # 수동 입력값(inputs.version)이 있으면 우선 사용하고, 없으면 푸시된 태그명(github.ref_name) 사용
           tag_name: ${{ inputs.version || github.ref_name }}
-          name: Release ${{ inputs.version || github.ref_name }}
-          generate_release_notes: true # 릴리즈 노트 자동 생성 추가
+          name: ${{ inputs.version || github.ref_name }}
+          generate_release_notes: true
